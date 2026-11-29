@@ -1,0 +1,28 @@
+{
+  "name": "Keith",
+  "race": "2026 Seattle Marathon (full)",
+  "start": "2026-11-29T07:10:00-08:00",
+  "timezone": "America/Los_Angeles",
+  "distance_mi": 26.2,
+  "run_pace": [
+    { "until_min": 60, "pace": "9:15" },
+    { "pace": "10:00" }
+  ],
+  "walk": {
+    "pace": "15:00",
+    "every_min": 60,
+    "until": "pacer catches up"
+  },
+  "pacer": {
+    "name": "4:35 pace group",
+    "start": "2026-11-29T07:10:00-08:00",
+    "finish": "4:35:00"
+  },
+  "scenarios": {
+    "plan": {},
+    "fade": { "after_mile": 20, "run_pace": "11:30" }
+  },
+  "window_pad_min": 3,
+  "beacon_file": "beacon.txt",
+  "notes": "Keith's plan: start at 9:00-9:30/mi; walk once an hour until the 4:35 pace group catches up, then run again; after the first hour running pace is closer to 10:00/mi. Walk pace 15:00 is an assumption."
+}
