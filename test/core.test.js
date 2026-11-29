@@ -7,7 +7,10 @@ const { build } = require("../model.js");
 
 const root = path.join(__dirname, "..");
 const read = f => fs.readFileSync(path.join(root, f), "utf8");
-const model = build(JSON.parse(read("runners/keith.json")));
+const { runnerFromParams } = require("../model.js");
+const race = JSON.parse(read("data/race.json"));
+const keith = runnerFromParams({ name: "Keith", goal: "4:35", wave: "7:10", sel: "9406136" }, race);
+const model = build(keith.runner);
 const cams = Core.loadCameras(read("data/cameras.csv"));
 const sea = iso => Date.parse(iso + "-08:00");   // Seattle wall-clock on race day (PST)
 
@@ -34,9 +37,9 @@ test("loadCameras skips bad rows with a warning instead of failing", () => {
 test("rangeText shows viewer time plus Seattle time when they differ", () => {
   const [a, b] = model.windowMs(18.86);
   assert.strictEqual(Core.rangeText(a, b, "America/Los_Angeles", "America/Los_Angeles"),
-                     "10:24–10:30 am Seattle time");
+                     "10:21–10:38 am Seattle time");
   assert.strictEqual(Core.rangeText(a, b, "America/New_York", "America/Los_Angeles"),
-                     "1:24–1:30 pm your time (10:24–10:30 am Seattle)");
+                     "1:21–1:38 pm your time (10:21–10:38 am Seattle)");
   // am/pm kept on both ends when the range crosses noon
   assert.strictEqual(Core.fmtRange(sea("2026-11-29T11:58"), sea("2026-11-29T12:04"), "America/Los_Angeles"),
                      "11:58 am–12:04 pm");
@@ -53,25 +56,85 @@ test("test clock runs at speed, pauses, steps", () => {
   assert.strictEqual(realClock.now(), 42);
 });
 
-test("cameraAt: 10:27 am on race day is Fremont (CMR-0392), per the handoff doc", () => {
-  assert.strictEqual(cams[Core.cameraAt(cams, model, sea("2026-11-29T10:27")).index].id, "CMR-0392");
+const pickId = (iso, opts, list = cams) => list[Core.pickCamera(list, model, sea(iso), opts).index].id;
+const camById = id => cams.find(c => c.id === id);
+
+test("pickCamera: 10:27 am on race day is Fremont (CMR-0392), per the handoff doc", () => {
+  assert.strictEqual(pickId("2026-11-29T10:27"), "CMR-0392");
 });
 
-test("cameraAt: before the start shows the first camera, after the finish the last", () => {
-  assert.strictEqual(Core.cameraAt(cams, model, sea("2026-11-29T06:00")).index, 0);
-  assert.strictEqual(Core.cameraAt(cams, model, sea("2026-11-29T13:00")).index, cams.length - 1);
+test("pickCamera: cuts over at the midpoint between expected times (Fremont holds until ~11:05)", () => {
+  // Fremont ETA ~10:27, finish cam ~11:43 → midpoint ~11:05 (Keith: it switched to the finish too early).
+  assert.strictEqual(pickId("2026-11-29T11:00"), "CMR-0392");
+  assert.strictEqual(pickId("2026-11-29T11:10"), "CMR-0261");
+  // Lake Washington gap: 23rd Ave lid (~7:42) until the midpoint with Montlake (~9:46) ≈ 8:44.
+  assert.strictEqual(pickId("2026-11-29T08:30"), "CMR-0360");
+  assert.ok(camById(pickId("2026-11-29T09:00")).mile > 15, "after ~8:44 it should be at Montlake");
 });
 
-test("cameraAt: every shown camera gets a non-zero hold, in mile order", () => {
-  const h = Core.holds(cams, model);
-  for (const x of h) {
-    assert.ok(x.holdEndMs > x.holdStartMs, `${cams[x.index].id} has no hold time`);
-    assert.ok(x.etaMs >= x.holdStartMs && x.etaMs < x.holdEndMs, `${cams[x.index].id} ETA outside its hold`);
+test("pickCamera: before the start → first camera; after the finish → last camera", () => {
+  assert.strictEqual(Core.pickCamera(cams, model, sea("2026-11-29T06:00")).index, 0);
+  assert.strictEqual(Core.pickCamera(cams, model, sea("2026-11-29T13:00")).index, cams.length - 1);
+});
+
+test("pickCamera: still-only cameras never get an auto-advance slot", () => {
+  const withHidden = Core.loadCameras(read("data/cameras.csv"), { showHidden: true });
+  assert.ok(withHidden.some(c => !Core.isLive(c)), "fixture needs at least one still");
+  for (const s of Core.slots(withHidden, model)) assert.ok(Core.isLive(withHidden[s.index]), withHidden[s.index].id);
+});
+
+test("pickCamera: sweeping race morning every 5 s visits every live camera once, in mile order", () => {
+  const seen = [];
+  for (let t = sea("2026-11-29T07:00"); t <= sea("2026-11-29T12:10"); t += 5000) {
+    const i = Core.pickCamera(cams, model, t).index;
+    if (seen[seen.length - 1] !== i) seen.push(i);
   }
+  const live = cams.map((c, i) => i).filter(i => Core.isLive(cams[i]));
+  assert.deepStrictEqual(seen, live);
 });
 
-test("cameraAt: a manual offset shifts which camera is current", () => {
+test("pickCamera: a manual offset shifts which camera is current", () => {
   // At 10:27 with the runner 30 min behind the model, he should be well before Fremont.
-  const i = Core.cameraAt(cams, model, sea("2026-11-29T10:27"), 30).index;
-  assert.ok(cams[i].mile < 18.86, `expected a camera before Fremont, got ${cams[i].id}`);
+  assert.ok(camById(pickId("2026-11-29T10:27", { offsetMin: 30 })).mile < 18.86);
+});
+
+test("raceTime parses HH:MM on race day and full local timestamps", () => {
+  const runner = keith.runner;
+  assert.strictEqual(Core.raceTime(runner, "07:05"), sea("2026-11-29T07:05"));
+  assert.strictEqual(Core.raceTime(runner, "2026-11-29T10:27"), sea("2026-11-29T10:27"));
+  assert.ok(Number.isNaN(Core.raceTime(runner, "soon")));
+});
+
+test("fmtDuration", () => {
+  assert.strictEqual(Core.fmtDuration(20000), "<1 min");
+  assert.strictEqual(Core.fmtDuration(23 * 60000), "23 min");
+  assert.strictEqual(Core.fmtDuration(65 * 60000), "1 h 05 min");
+});
+
+test("runnerFromParams: even pace at the goal, chosen wave, tracker ID", () => {
+  assert.deepStrictEqual([keith.name, keith.wave, keith.sel, keith.problems], ["Keith", "7:10", "9406136", []]);
+  // 4:35 goal from the 7:10 wave → finish at 11:45 on plan.
+  assert.strictEqual(Core.fmt(model.etaMs(26.2), "America/Los_Angeles"), "11:45 am");
+  const early = build(runnerFromParams({ goal: "3:00", wave: "7:00" }, race).runner);
+  assert.strictEqual(Core.fmt(early.etaMs(26.2), "America/Los_Angeles"), "10:00 am");
+});
+
+test("runnerFromParams: bad or missing values are reported, not fatal", () => {
+  const r = runnerFromParams({ goal: "four hours", wave: "6:00", sel: "abc" }, race);
+  assert.strictEqual(r.runner, null);
+  assert.strictEqual(r.name, "Runner");
+  assert.strictEqual(r.wave, "7:10");
+  assert.strictEqual(r.sel, null);
+  assert.strictEqual(r.problems.length, 3, r.problems.join("; "));
+  assert.strictEqual(runnerFromParams({}, race).problems.length, 0);   // empty = just not configured
+});
+
+test("waveForGoal follows the race's wave guidance", () => {
+  const { waveForGoal, parseGoal } = require("../model.js");
+  const w = g => waveForGoal(parseGoal(g), race);
+  assert.deepStrictEqual(["3:00", "3:10", "3:15", "3:50", "4:00", "4:01", "4:37", "6:30"].map(w),
+                         ["7:00", "7:00", "7:05", "7:05", "7:05", "7:10", "7:10", "7:10"]);
+  // No wave param → derived; an explicit wave wins (walkers, late starts).
+  assert.strictEqual(runnerFromParams({ goal: "3:30" }, race).wave, "7:05");
+  assert.strictEqual(runnerFromParams({ goal: "3:30", wave: "7:10" }, race).wave, "7:10");
 });

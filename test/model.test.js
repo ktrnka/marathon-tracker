@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { build } = require("../model.js");
 
-const runner = JSON.parse(fs.readFileSync(path.join(__dirname, "../runners/keith.json"), "utf8"));
+const runner = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/keith-detailed.json"), "utf8"));
 const m = build(runner);
 
 function seattleHHMM(ms) {

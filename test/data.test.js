@@ -1,4 +1,4 @@
-// Validates the hand-edited data files. Run after editing data/cameras.csv or runners/*.json.
+// Validates the hand-edited data files. Run after editing data/cameras.csv or data/race.json.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -29,13 +29,13 @@ test("data/course.csv: mile markers 0..26 with coordinates", () => {
   for (const r of rows) assert.ok(Number.isFinite(+r.lat) && Number.isFinite(+r.lon), `bad coords at mile ${r.mile}`);
 });
 
-for (const f of fs.readdirSync(path.join(root, "runners")).filter(f => f.endsWith(".json"))) {
-  test(`runners/${f}: required keys present and model builds`, () => {
-    const r = JSON.parse(read(`runners/${f}`));
-    for (const k of ["name", "start", "timezone", "distance_mi", "run_pace", "walk", "pacer", "scenarios"])
-      assert.ok(k in r, `missing ${k}`);
-    assert.ok(!Number.isNaN(Date.parse(r.start)), "start must be an ISO timestamp with offset");
-    const m = build(r);
-    assert.ok(m.etaMs(r.distance_mi) > m.startMs);
-  });
-}
+test("data/race.json: required keys present and a sample runner builds", () => {
+  const race = JSON.parse(read("data/race.json"));
+  for (const k of ["date", "timezone", "utc_offset", "distance_mi", "waves", "default_wave",
+                   "tracker_home", "tracker_runner_url", "scenarios"])
+    assert.ok(k in race, `missing ${k}`);
+  assert.ok(race.waves.includes(race.default_wave));
+  assert.ok(race.tracker_runner_url.includes("{sel}"));
+  const { runner } = require("../model.js").runnerFromParams({ goal: "4:00" }, race);
+  assert.ok(build(runner).etaMs(race.distance_mi) > Date.parse(runner.start));
+});

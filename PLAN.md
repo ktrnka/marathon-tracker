@@ -91,6 +91,80 @@ Race: Sun 2026-11-29, Keith's wave 7:10 am America/Los_Angeles.
 - Reliability (agent): hls.js loads from a floating `cdn.jsdelivr.net/npm/hls.js@1`. If the CDN is
   unreachable, Chrome falls back to its buggy native HLS. Proposal: vendor a pinned copy.
 
+- Pushed 2026-11-28 ~5:15 pm (Keith said yes): public repo ktrnka/marathon-tracker, Pages from
+  main at https://ktrnka.github.io/marathon-tracker/. hls.js 1.7.4 vendored (Keith said yes).
+- Pacing integration (Keith): "I'm not 100% sure of the design I want yet. We need to research
+  1) if there's live data from the results website that we can use to calibrate 2) what the
+  Strava feed is like. The dream would be a GET param for a runner ID of some sort, which would
+  configure the site for a specific runner. I don't know if that's possible or viable; we have to
+  investigate". So: clock / auto-advance / countdown wait on that research.
+
+- Official tracker (Keith, ~5:20 pm): "it does some sort of live tracking anyway
+  https://track.laurelt.com/?h=sea&sel=9406136. That's probably better than my idea of a Strava
+  map". Historical pacing: "I was hoping it was the same site as past results so that we could
+  pull historical pacing but it's not, and I can't find all the old ones". → Agent's reading:
+  `sel=9406136` is likely Keith's tracker ID, a candidate for the runner-ID GET param.
+
+- Tracker integration scope (Keith): "I don't want to build against its internal data model
+  because we don't really have a way to test it. Better to do something like: Fill gaps by
+  showing that as an embed (if we can). Though for non-Seattle folks I wish there were an easy
+  way to show on a map where each webcam is". → Research 1 narrowed to embeddability.
+  Header check 2026-11-28: tracker page sends no X-Frame-Options and no CSP, so iframing isn't
+  blocked by headers; JS frame-busting still untested.
+
+- Prioritization (Keith, 4:50 pm): build clock + test mode + auto-advance, countdown to next
+  camera, and tracker embed ("on by default"). Defer TV mode ("either I'll stream from my computer
+  or they'll have to use computers"). Defer map and manual correction. Cut Strava Beacon panel,
+  AI commentary, post-race recap. Re-checking 5th & Union in morning light is not possible ("I'll
+  leave for the race in the dark").
+- Gap coverage (Keith): "For segments lacking coverage maybe we can augment with those crappy
+  stills. That might still be better than nothing, or we can configure it to have a relatively
+  low focus time when compared to the streams". New notes in the Claude Doc to review.
+
+- Built ~5:30 pm (items 1-3): clock + `?test=1&start=&speed=` + `?now=`; auto-advance (default
+  on, Prev/Next turns it off); countdowns; tracker iframe on by default
+  (`tracker_url` in runner JSON, `?tracker=0` hides). Strava Beacon fields removed.
+- Follow/auto-advance no longer remembered across loads (Keith: link opened "didn't have the
+  auto-follow enabled"); every load starts with it on, except #camera links.
+- Auto-advance v1 (agent's focus-window design) replaced after Keith's test-mode notes: "it
+  switches to the Alaskan and Wall camera pretty early. I wonder if we can cut over at the
+  midpoint between the expected times at each?" and a "flicker" from Montlake to the WSDOT still
+  and back. Now: midpoint cutover between LIVE cameras' plan ETAs; stills get no auto slot
+  (agent's recommendation; Keith checked the stills instead of choosing, and hid East Portal:
+  "This one doesn't have much visibility"). Fremont holds 10:13–11:05. Downtown Pine/Pike and
+  Montlake Hamlin still get under a minute each.
+- Claude web's Montlake streams reviewed by Keith and hidden: CMR-0129 "I'll be wayyy in the
+  distance", CMR-0346 "This doesn't point at the path". 13 cameras shown; Montlake & Shelby holds
+  8:45–9:54. Of Claude web's 13 finds, none are shown now.
+- Claude web's 13 gap finds merged (17 of 51 shown): Montlake CMR-0129 + CMR-0346 streams, East
+  Portal still at miles 4.4 and 10.4 as gap fillers. Montlake cams tier → A. New URLs unvalidated.
+
+- Runner config via URL (Keith, ~6 pm): "Instead of a json file per runner, let's configure with
+  GET params from a config page: Total expected time in HH:MM; ID for the live tracker site with
+  maybe a link to tell them how to find someone; Name". → `?name=&goal=&sel=` plus `wave=` (agent
+  added: 3 waves 7:00–7:10, default 7:10), built by config.html. Race facts in data/race.json.
+  Pacing is even pace at the goal; windows from 2% fast / 4% slow scenarios ±3 min (agent's
+  numbers). Keith's detailed walk/pacer plan kept only as a model test fixture. Test mode param
+  is now `test=07:05`.
+- Waves (race guidance pasted by Keith): wave 1 7:00 elite/sub-elite/3:00–3:10; wave 2 7:05
+  3:20–4:00; wave 3 7:10 over 4:00, walkers, late starts. Wave now derived from the goal unless
+  `wave=` is given; goals 3:11–3:19 → wave 2 (agent's call, not in the guidance).
+
+- Pages (Keith): "the home page is the config and then it's a different page for the tracker";
+  "I'd rather have clicking the button just take me to the page, with a note that you can just
+  copy/paste the URL to share. I don't like the weird make then copy/open UI". → index.html is
+  the setup form; its button opens watch.html?...; share by copying the address bar.
+
+## Research (open)
+
+1. Official tracker (track.laurelt.com/?h=sea): is there a JSON API behind it? Per-runner lookup
+   by bib or name? Live split times at timing mats? CORS-open for a static page, or would it need
+   a proxy? Which mats exist (mile/km positions)? Can it give a runner's actual start (wave mat)?
+2. Strava Beacon: does the Beacon page load position from a JSON endpoint we could poll? Does
+   it allow iframing (X-Frame-Options / CSP frame-ancestors)? Needs a live Beacon session.
+3. The runner-ID dream: `?bib=<n>` (or similar) configures the page: name + start from the tracker,
+   pacing calibrated by live splits. Viability depends on 1.
+
 ## Requirements added in planning (agent's, not Keith's)
 
 - All times computed and shown in America/Los_Angeles regardless of viewer's timezone.

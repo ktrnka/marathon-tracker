@@ -5,8 +5,13 @@
   "timezone": "America/Los_Angeles",
   "distance_mi": 26.2,
   "run_pace": [
-    { "until_min": 60, "pace": "9:15" },
-    { "pace": "10:00" }
+    {
+      "until_min": 60,
+      "pace": "9:15"
+    },
+    {
+      "pace": "10:00"
+    }
   ],
   "walk": {
     "pace": "15:00",
@@ -20,9 +25,12 @@
   },
   "scenarios": {
     "plan": {},
-    "fade": { "after_mile": 20, "run_pace": "11:30" }
+    "fade": {
+      "after_mile": 20,
+      "run_pace": "11:30"
+    }
   },
   "window_pad_min": 3,
-  "beacon_file": "beacon.txt",
+  "tracker_url": "https://track.laurelt.com/?h=sea&sel=9406136",
   "notes": "Keith's plan: start at 9:00-9:30/mi; walk once an hour until the 4:35 pace group catches up, then run again; after the first hour running pace is closer to 10:00/mi. Walk pace 15:00 is an assumption."
 }

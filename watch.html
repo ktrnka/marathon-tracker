@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course cameras</title>
+<script src="vendor/hls-1.7.4.min.js"></script>  <!-- pinned copy of hls.js 1.7.4 from jsdelivr, 2026-11-28 -->
+<script src="core.js"></script>
+<script src="model.js"></script>
+<script src="feed.js"></script>
+<style>
+  :root { color-scheme: dark; --bg:#111; --fg:#eee; --muted:#999; --accent:#4ea1ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.4 system-ui, sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 12px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:8px; }
+  header h1 { margin:0; }
+  #clock { color:var(--muted); font-size:.95rem; white-space:nowrap; }
+  .layout { display:grid; gap:16px; grid-template-columns: 1fr; }
+  @media (min-width: 1100px) { .layout { grid-template-columns: minmax(0, 1.6fr) minmax(360px, 1fr); } }
+  .status { margin-top:6px; font-size:1.05rem; }
+  .status b { color:#ffd54f; font-weight:600; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:10px; }
+  .controls label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+  .controls input { width:18px; height:18px; }
+  .tracker { display:flex; flex-direction:column; min-height: 520px; }
+  .tracker .head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+  .tracker .head h3 { margin:0; font-size:1rem; color:var(--muted); font-weight:500; }
+  .tracker iframe { flex:1; width:100%; min-height:520px; border:1px solid #333; border-radius:8px; background:#fff; }
+  #testbar { background:#5d4037; color:#fff; padding:6px 12px; display:flex; gap:10px; align-items:center;
+             flex-wrap:wrap; font-size:.95rem; position:sticky; top:0; z-index:10; }
+  #testbar button { background:#3e2723; color:#fff; border:1px solid #8d6e63; border-radius:4px; padding:4px 10px; }
+  #notice { background:#33302a; border:1px solid #5d5440; color:#ffe0a3; padding:8px 12px; border-radius:6px; margin-bottom:10px; }
+  [hidden] { display:none !important; }
+  h1 { font-size: 1.1rem; margin: 0 0 8px; color: var(--muted); font-weight: 500; }
+  .feed { position: relative; aspect-ratio: 16/9; background:#000; border-radius: 8px; overflow: hidden; }
+  .feed video, .feed img { width:100%; height:100%; object-fit: contain; display:block; }
+  .feed .msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+               text-align:center; padding:16px; color:var(--muted); }
+  .badge { position:absolute; top:8px; left:8px; background:rgba(0,0,0,.7); padding:2px 8px;
+           border-radius:4px; font-size:.8rem; }
+  .badge.live { background:#c62828; }
+  .title { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-top:10px; }
+  .title h2 { margin:0; font-size:1.3rem; }
+  .title .mile { font-size:1.3rem; font-weight:600; white-space:nowrap; }
+  .meta { color:var(--muted); font-size:.95rem; margin-top:2px; }
+  .nav { display:flex; gap:8px; margin-top:12px; align-items:stretch; }
+  .nav button { flex:1; padding:12px; font-size:1rem; background:#222; color:var(--fg);
+                border:1px solid #333; border-radius:8px; cursor:pointer; text-align:left; }
+  .nav button:disabled { opacity:.35; cursor:default; }
+  .nav button.next { text-align:right; }
+  .nav small { display:block; color:var(--muted); font-size:.8rem; }
+  .count { align-self:center; color:var(--muted); font-size:.9rem; padding:0 4px; white-space:nowrap; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="testbar" hidden>
+  <b>TEST MODE</b> <span id="testclock"></span>
+  <button id="tPause">Pause</button>
+  <button id="tBack">−5 min</button>
+  <button id="tFwd">+5 min</button>
+  <span id="testinfo"></span>
+</div>
+<main>
+  <header>
+    <h1 id="title">Course cameras</h1>
+    <span><span id="clock"></span> · <a id="setup" href="./">Set up for a runner</a></span>
+  </header>
+  <div id="notice" hidden></div>
+  <div class="layout">
+    <section class="cams">
+      <div class="feed" id="feed"></div>
+      <div class="title"><h2 id="name"></h2><div class="mile" id="mile"></div></div>
+      <div class="status" id="status"></div>
+      <div class="meta" id="meta"></div>
+      <div class="controls">
+        <label><input type="checkbox" id="auto"> <span id="autoLabel">Follow the runner</span> (auto-advance by estimated time)</label>
+      </div>
+      <div class="nav">
+        <button id="prev"><small>← Previous</small><span id="prevName"></span></button>
+        <div class="count" id="count"></div>
+        <button id="next" class="next"><small>Next →</small><span id="nextName"></span></button>
+      </div>
+    </section>
+    <section class="tracker" id="trackerPanel" hidden>
+      <div class="head"><h3>Official live tracker</h3>
+        <a id="trackerLink" target="_blank" rel="noopener">Open in a new tab ↗</a></div>
+      <iframe id="trackerFrame" title="Official live tracker" loading="lazy" referrerpolicy="no-referrer"></iframe>
+    </section>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

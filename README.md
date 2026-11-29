@@ -7,31 +7,46 @@ camera's expected time window from the runner's pacing plan. Built for the 2026 
 ## Run locally
 
 ```sh
-npm run serve     # python3 -m http.server on http://127.0.0.1:8000
+npm run serve     # python3 -m http.server on http://127.0.0.1:8000 (setup form; cameras at /watch.html)
 npm test          # node --test: pacing model, camera selection, data-file validation
 ```
 
 The page fetches its data files, so open it over HTTP, not `file://`.
 
+## Setting it up for a runner
+
+Open the home page (`index.html`, also linked as "Change runner" on the camera page), fill in the runner's name,
+expected finish time, start wave and (optionally) their official live-tracker ID, and press the
+button. It opens the camera page (`watch.html?name=…&goal=…`); share that page's address. The page assumes an even pace at the goal time from the wave start, and shows
+camera windows from a 2%-faster to a 4%-slower scenario, ±3 min (see `data/race.json`).
+
 ## URL options
 
 | Param | Effect |
 | --- | --- |
-| `?runner=<name>` | Load `runners/<name>.json` (default `keith`) |
-| `?all=1` | Also show cameras marked `show=no` |
-| `#<camera id>` | Open on that camera, e.g. `#CMR-0392` |
+| `name=Keith` | Runner's name, for display |
+| `goal=4:35` | Expected finish time (H:MM); enables time windows and auto-advance |
+| `wave=7:10` | Start wave, one of `waves` in `data/race.json` |
+| `sel=9406136` | Runner's ID on the official live tracker; shows the tracker panel |
+| `tracker=0` | Hide the tracker panel |
+| `all=1` | Also show cameras marked `show=no` |
+| `test=07:05` | Simulated clock from that race-day time (`speed=60` by default) |
+| `now=10:27` | Frozen clock at that race-day time |
+| `#<camera id>` | Open on that camera, e.g. `#CMR-0392` (turns auto-advance off) |
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `data/cameras.csv` | Course cameras: mile, `show`, `rating`/`review`, feed URLs. Course facts only, no runner times. |
+| `index.html` / `watch.html` | The setup form (home page) / the camera page it opens |
+| `data/race.json` | Race facts: date, timezone, waves, tracker URLs, window scenarios |
+| `data/cameras.csv` | Course cameras: mile, `show`, `rating`/`review`, feed URLs. Course facts only. |
 | `data/course.csv` | Official mile-marker coordinates from the course KML |
-| `runners/<name>.json` | One runner's plan: start time, paces, walk rule, pacer, scenarios |
-| `model.js` | Pacing model: simulates the plan in 1 s steps → ETA and window per mile |
-| `core.js` | Pure logic: CSV, validation, time formatting, the clock, camera selection |
+| `model.js` | Pacing model (1 s steps → ETA and window per mile); `runnerFromParams` builds a runner |
+| `core.js` | Pure logic: CSV, validation, time formatting, the clock, auto-advance slots |
 | `feed.js` | Camera player component (hls.js / native HLS / still, with watchdog and retry) |
-| `app.js` | Page glue: loads data, Prev/Next stepper |
+| `app.js` | Page glue: loads data, stepper, auto-advance, countdowns, tracker panel |
+| `test/fixtures/keith-detailed.json` | Keith's detailed walk/pacer plan; exercises the model's walk logic |
 | `PLAN.md` | Decisions and open questions from planning |
 
 ## Editing cameras
@@ -45,12 +60,6 @@ fails on bad rows; the page itself skips bad rows with a console warning rather 
 - `still_url`: a direct image URL (`.jpg`), refreshed every 60 s (SDOT) or 120 s (WSDOT).
 - `hls_url`: an `.m3u8` playlist; leave blank for still-only cameras.
 - `stream_checked`: `yes` / `no` / `n/a`. `no` skips the stream and shows the still.
-
-## Adding a runner
-
-Copy `runners/keith.json` to `runners/<name>.json`, change the start time, paces and pacer,
-run `npm test`, and share the page with `?runner=<name>`. Times are computed in the runner's
-`timezone` and shown in each viewer's local time, with the race's local time alongside.
 
 ## Live video notes
 

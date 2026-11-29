@@ -1,0 +1,46 @@
+{
+  "name": "2026 Seattle Marathon",
+  "date": "2026-11-29",
+  "timezone": "America/Los_Angeles",
+  "timezone_label": "Seattle",
+  "utc_offset": "-08:00",
+  "distance_mi": 26.2,
+  "waves": [
+    "7:00",
+    "7:05",
+    "7:10"
+  ],
+  "default_wave": "7:10",
+  "tracker_home": "https://track.laurelt.com/?h=sea",
+  "tracker_runner_url": "https://track.laurelt.com/?h=sea&sel={sel}",
+  "window_pad_min": 3,
+  "scenarios": {
+    "plan": {
+      "pace_scale": 1.0
+    },
+    "fast": {
+      "pace_scale": 0.98
+    },
+    "slow": {
+      "pace_scale": 1.04
+    }
+  },
+  "wave_rules": [
+    {
+      "wave": "7:00",
+      "max_goal": "3:10",
+      "label": "Wave 1: elite, sub-elite, 3:00–3:10 pace groups"
+    },
+    {
+      "wave": "7:05",
+      "max_goal": "4:00",
+      "label": "Wave 2: 3:20–4:00 pace groups"
+    },
+    {
+      "wave": "7:10",
+      "max_goal": null,
+      "label": "Wave 3: over 4:00, walkers, late starts"
+    }
+  ],
+  "wave_rules_source": "Race guidance pasted by Keith 2026-11-28. Goals 3:11-3:19 aren't listed; assigned to wave 2 (agent's call)."
+}
