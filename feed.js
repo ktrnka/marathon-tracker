@@ -14,6 +14,7 @@
     streamRetrySec: [60, 120, 240, 300],         // after failures, retry after these delays (last repeats)
     frozenBufferingMs: 4000,                     // frozen frame this long → show "Reconnecting"
     frozenJumpMs: 8000,                          // frozen this long → jump to live edge
+    resumeInPlaceMs: 10000,                      // hidden longer than this → restart the stream on return
   };
 
   const BADGE = {
@@ -123,21 +124,29 @@
       video.addEventListener("waiting", () => set(started ? "buffering" : "connecting"));
       video.addEventListener("stalled", () => { if (started) set("buffering"); });
       video.addEventListener("pause", () => { if (!ended) set("paused"); });
-      // Hidden tab: stop downloading video. Visible again: resume from the live edge.
+      // Hidden tab: stop downloading video. Back after a short absence: resume in place. Back
+      // after a longer one: start a fresh player, because resuming would request chunks the
+      // server has already dropped (the old buffer plays out, then loads fail → still image).
+      let hiddenAt = null;
       const onVisible = () => {
         if (ended) return;
         if (document.hidden) {
+          hiddenAt = Date.now();
           if (hls) hls.stopLoad(); else video.pause();
           log("tab hidden; stopped loading");
-        } else {
-          // startLoad(-1) reloads the playlist and targets the live edge; no manual seek, since
-          // liveSyncPosition is stale until the fresh playlist arrives. The watchdog's 8 s
-          // frozen-jump remains the backstop.
-          if (hls) hls.startLoad(-1);
-          lastT = -1; frozenSince = Date.now();
-          video.play().catch(() => {});
-          log("tab visible; resumed");
+          return;
         }
+        const away = hiddenAt ? Date.now() - hiddenAt : 0;
+        hiddenAt = null;
+        if (away > o.resumeInPlaceMs) {
+          log(`tab visible after ${Math.round(away / 1000)} s; restarting stream at live edge`);
+          showStream();                                   // clear() stops this player first
+          return;
+        }
+        if (hls) hls.startLoad(-1);
+        lastT = -1; frozenSince = Date.now();
+        video.play().catch(() => {});
+        log("tab visible; resumed in place");
       };
       document.addEventListener("visibilitychange", onVisible);
 

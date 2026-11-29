@@ -172,6 +172,9 @@ Race: Sun 2026-11-29, Keith's wave 7:10 am America/Los_Angeles.
       core.js with a test; `npm run smoke` (offline headless page checks); paced
       scripts/check_cameras.py; GitHub Actions runs tests + smoke on push. LIVE badge moved to
       top-right (covered the camera's burned-in label).
+- Tab-away bug (Keith tested the live site): "it pauses, then when I tab back it plays from the
+  buffer until the buffer is used up, then it goes into the still image/retry". Fix: hidden > 10 s
+  → fresh player at the live edge on return; shorter → resume in place. Keith: "that looks right".
 - [ ] Proposed, not built (agent): show stills instead of live video outside race hours (e.g.
       before 6:30 am / 1 h after the slow-scenario finish), with a "play live" button, so a TV
       left on overnight doesn't stream all night.
