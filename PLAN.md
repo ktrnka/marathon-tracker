@@ -162,8 +162,9 @@ Race: Sun 2026-11-29, Keith's wave 7:10 am America/Los_Angeles.
       tracker iframe renders (shows its sponsor splash with Dismiss first). Pages caches
       max-age=600, so a race-morning push can take ~10 min to reach viewers.
 - [x] "Make an about page for people curious about it" — about.html, drafted in Keith's voice from
-      tonight's facts; linked from both pages. Needs Keith's read. AI-authorship note left as a
-      placeholder comment for Keith to write (per keith-voice skill).
+      tonight's facts; linked from both pages. Keith: "I'd prefer it be attributed as AI written
+      and I can add a brief note at the top in my voice, rather than this hybrid". → Rewritten in
+      a neutral voice, credited to Claude; marked spot at the top for Keith's note.
 - [x] "Spend some time improving the technical design in existing areas, and also consider
       whether there's anything easy we can do to be nicer to traffic cam servers" — traffic:
       hidden tab stops stream downloads + still refreshes; retry backoff 1/2/4/5 min; no back
