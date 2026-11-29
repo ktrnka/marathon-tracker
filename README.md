@@ -9,6 +9,8 @@ camera's expected time window from the runner's pacing plan. Built for the 2026 
 ```sh
 npm run serve     # python3 -m http.server on http://127.0.0.1:8000 (setup form; cameras at /watch.html)
 npm test          # node --test: pacing model, camera selection, data-file validation
+npm run smoke     # headless Chrome, all external hosts blocked: checks the pages render
+python3 scripts/check_cameras.py   # checks shown cameras' URLs, 1 request/s (hits real servers)
 ```
 
 The page fetches its data files, so open it over HTTP, not `file://`.
@@ -38,7 +40,7 @@ camera windows from a 2%-faster to a 4%-slower scenario, ±3 min (see `data/race
 
 | File | What it is |
 | --- | --- |
-| `index.html` / `watch.html` | The setup form (home page) / the camera page it opens |
+| `index.html` / `watch.html` / `about.html` | The setup form (home page) / the camera page it opens / about |
 | `data/race.json` | Race facts: date, timezone, waves, tracker URLs, window scenarios |
 | `data/cameras.csv` | Course cameras: mile, `show`, `rating`/`review`, feed URLs. Course facts only. |
 | `data/course.csv` | Official mile-marker coordinates from the course KML |
@@ -47,6 +49,7 @@ camera windows from a 2%-faster to a 4%-slower scenario, ±3 min (see `data/race
 | `feed.js` | Camera player component (hls.js / native HLS / still, with watchdog and retry) |
 | `app.js` | Page glue: loads data, stepper, auto-advance, countdowns, tracker panel |
 | `test/fixtures/keith-detailed.json` | Keith's detailed walk/pacer plan; exercises the model's walk logic |
+| `scripts/smoke.py`, `scripts/check_cameras.py` | Offline page checks / paced camera URL checks |
 | `PLAN.md` | Decisions and open questions from planning |
 
 ## Editing cameras
@@ -60,6 +63,19 @@ fails on bad rows; the page itself skips bad rows with a console warning rather 
 - `still_url`: a direct image URL (`.jpg`), refreshed every 60 s (SDOT) or 120 s (WSDOT).
 - `hls_url`: an `.m3u8` playlist; leave blank for still-only cameras.
 - `stream_checked`: `yes` / `no` / `n/a`. `no` skips the stream and shows the still.
+
+## Going easy on the camera servers
+
+- One camera at a time; switching cameras tears down the old stream.
+- Hidden tab: stream downloads stop and stills stop refreshing; both resume when visible.
+- Failed streams retry after 1, 2, 4, then every 5 min, showing the still meanwhile.
+- Stills refresh no faster than the cameras update (60 s city, 120 s state).
+- `scripts/check_cameras.py` paces itself at 1 request/s; the smoke test and CI never touch them.
+
+## Deploying
+
+GitHub Pages serves `main` as-is (`.nojekyll`). Pages caches files for 10 minutes, so a push
+can take that long to reach viewers.
 
 ## Live video notes
 

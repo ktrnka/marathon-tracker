@@ -11,7 +11,7 @@
   const DEFAULTS = {
     stillRefreshSec: { SDOT: 60, WSDOT: 120 },   // WSDOT updates ~every 4 min
     streamTimeoutMs: 12000,                      // visible time before giving up on a stream start
-    streamRetrySec: 60,                          // after a failure, retry the stream this often
+    streamRetrySec: [60, 120, 240, 300],         // after failures, retry after these delays (last repeats)
     frozenBufferingMs: 4000,                     // frozen frame this long → show "Reconnecting"
     frozenJumpMs: 8000,                          // frozen this long → jump to live edge
   };
@@ -31,7 +31,7 @@
     const log = (...a) => console.info(`[${cam.id}]`, ...a);
     let destroyed = false;
     let stopCurrent = () => {};          // tears down whichever mode is showing
-    let retryTimer = null;
+    let retryTimer = null, failures = 0;
     let state = null;
 
     const wantStream = !!cam.hls_url && cam.stream_checked !== "no";
@@ -68,9 +68,17 @@
       img.onerror = () => setState(s, badge, "Still image failed to load");
       container.append(img, badge);
       const load = () => { img.src = bust(cam.still_url); };
+      const refreshMs = (o.stillRefreshSec[cam.owner] ?? 60) * 1000;
+      let lastLoad = Date.now();
       load();
-      const timer = setInterval(load, (o.stillRefreshSec[cam.owner] ?? 60) * 1000);
-      stopCurrent = () => clearInterval(timer);
+      // Don't refresh while the tab is hidden; catch up as soon as it's visible again.
+      const timer = setInterval(() => {
+        if (document.hidden) return;
+        if (Date.now() - lastLoad >= refreshMs) { lastLoad = Date.now(); load(); }
+      }, 5000);
+      const onVis = () => { if (!document.hidden && Date.now() - lastLoad >= refreshMs) { lastLoad = Date.now(); load(); } };
+      document.addEventListener("visibilitychange", onVis);
+      stopCurrent = () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVis); };
     }
 
     // ---- Live stream mode ----
@@ -86,6 +94,7 @@
       container.append(video, badge);
 
       let hls = null, ended = false, started = false, waitedMs = 0, watchdog = null;
+      let lastT = -1, frozenSince = Date.now();   // watchdog state (reset when the tab returns)
       const set = s => setState(s, badge);
       set("connecting");
 
@@ -102,15 +111,34 @@
         if (ended || destroyed) return;
         console.warn(`[${cam.id}] stream failed: ${why}`);
         showStill("live video unavailable" + (retry ? ", retrying" : ""));   // calls stop() via clear()
-        if (retry) retryTimer = setTimeout(() => { retryTimer = null; if (!destroyed) showStream(); },
-                                           o.streamRetrySec * 1000);
+        if (!retry) return;
+        const delays = o.streamRetrySec;
+        const sec = delays[Math.min(failures, delays.length - 1)];
+        failures++;
+        log(`retrying stream in ${sec} s`);
+        retryTimer = setTimeout(() => { retryTimer = null; if (!destroyed) showStream(); }, sec * 1000);
       };
 
-      video.addEventListener("playing", () => { started = true; set("live"); });
+      video.addEventListener("playing", () => { started = true; failures = 0; set("live"); });
       video.addEventListener("waiting", () => set(started ? "buffering" : "connecting"));
       video.addEventListener("stalled", () => { if (started) set("buffering"); });
       video.addEventListener("pause", () => { if (!ended) set("paused"); });
-      const onVisible = () => { if (!document.hidden && !ended) video.play().catch(() => {}); };
+      // Hidden tab: stop downloading video. Visible again: resume from the live edge.
+      const onVisible = () => {
+        if (ended) return;
+        if (document.hidden) {
+          if (hls) hls.stopLoad(); else video.pause();
+          log("tab hidden; stopped loading");
+        } else {
+          // startLoad(-1) reloads the playlist and targets the live edge; no manual seek, since
+          // liveSyncPosition is stale until the fresh playlist arrives. The watchdog's 8 s
+          // frozen-jump remains the backstop.
+          if (hls) hls.startLoad(-1);
+          lastT = -1; frozenSince = Date.now();
+          video.play().catch(() => {});
+          log("tab visible; resumed");
+        }
+      };
       document.addEventListener("visibilitychange", onVisible);
 
       // Prefer hls.js wherever MSE exists (incl. newer Chrome, which also reports native HLS
@@ -118,7 +146,10 @@
       // Native playback is the fallback for browsers without MSE, e.g. older iOS Safari.
       if (root.Hls && Hls.isSupported()) {
         log("playing via hls.js");
-        hls = new Hls({ lowLatencyMode: false });
+        // backBufferLength 0: don't keep already-shown video in memory. (Forward buffer stays at
+        // the default: a live stream can't fetch past the live edge anyway, and a small cap
+        // just makes stalls more likely.)
+        hls = new Hls({ lowLatencyMode: false, backBufferLength: 0 });
         hls.on(Hls.Events.ERROR, (_, d) => {
           if (d.fatal) fail(`${d.type}/${d.details}`);
           else console.debug(`[${cam.id}] hls non-fatal: ${d.details}`);
@@ -137,7 +168,6 @@
 
       // Watchdog: start-up timeout counted only while visible (browsers delay playback and
       // throttle timers in background tabs); resume if paused; jump to live edge if frozen.
-      let lastT = -1, frozenSince = Date.now();
       watchdog = setInterval(() => {
         if (ended || document.hidden) return;
         if (!started) {

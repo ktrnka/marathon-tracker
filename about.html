@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%83%3C/text%3E%3C/svg%3E">
+<title>About the Seattle Marathon course cameras page</title>
+<style>
+  :root { color-scheme: dark; --bg:#111; --fg:#eee; --muted:#999; --accent:#4ea1ff; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 12px; line-height:1.3; }
+  h2 { font-size: 1.1rem; margin: 28px 0 6px; }
+  p, li { margin: 0 0 12px; }
+  ul { padding-left: 22px; }
+  a { color: var(--accent); }
+  .nav { color: var(--muted); font-size: .95rem; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="./">Set up for a runner</a></div>
+
+  <h1>About this page</h1>
+
+  <p>This page lets you follow a runner in the 2026 Seattle Marathon (Sunday, Nov 29) past
+    public traffic cameras along the course. I'm running the full, and I made it so my family
+    and friends could watch from home, including those on Eastern time. If you're following
+    someone else, you can <a href="./">set it up for them</a> too.</p>
+
+  <p>Spotting a specific runner is a long shot. The page tries to make it possible, not promise it.</p>
+
+  <!-- AI-authorship disclosure: Keith to write (see the keith-voice skill). -->
+
+  <h2>How it works</h2>
+  <ul>
+    <li>You enter the runner's name, expected finish time, and optionally their ID on the
+      race's official live tracker.</li>
+    <li>The page assumes an even pace from the runner's start wave and estimates when they'll
+      reach each camera. With “Follow” on, it switches to the next camera at the midpoint
+      between the expected times, so you're on each camera when the runner should pass it.</li>
+    <li>The official tracker shows next to the cameras, so you can see where the runner
+      actually is and use Previous / Next to catch up or wait.</li>
+  </ul>
+
+  <h2>What to expect</h2>
+  <ul>
+    <li>The estimates are only as good as the finish time you enter. If the runner is having a
+      faster or slower day, the page won't know. Check the tracker and adjust with Previous / Next.</li>
+    <li>Some long stretches have no usable cameras: Lake Washington Blvd (about miles 4 to 15)
+      and the Ship Canal Trail to the waterfront (about miles 19 to 26). During those, the page
+      stays on the last camera or moves to the next one early.</li>
+    <li>City staff can move the cameras, so on race day a camera may not point where it did when
+      I checked it.</li>
+    <li>Camera mile positions are approximate, give or take about 0.2 miles.</li>
+  </ul>
+
+  <h2>Which cameras made the cut</h2>
+  <p>I checked the candidate cameras on Nov 28 and kept 13 that show runners on the actual
+    route. A camera on a road next to the trail doesn't help if runners are
+    on the trail. When there was a choice, I kept the camera facing the runners' fronts rather
+    than their backs. Some views were too far away or zoomed out to make out a person, and a
+    couple of state freeway cameras were too low-resolution or showed too little to bother with.</p>
+
+  <h2>Credits</h2>
+  <ul>
+    <li>Camera feeds are public Seattle Department of Transportation traffic cameras.</li>
+    <li>The live tracker is the race's official tracking page, shown as-is.</li>
+    <li>The stream address pattern came from the open-source
+      <a href="https://the-sink.github.io/seattle-traffic-cams/" target="_blank" rel="noopener">seattle-traffic-cams</a> viewer.</li>
+    <li>Video playback uses <a href="https://github.com/video-dev/hls.js" target="_blank" rel="noopener">hls.js</a>.</li>
+  </ul>
+  <p>This is a personal project. It isn't affiliated with the Seattle Marathon or the City of
+    Seattle.</p>
+
+  <h2>Privacy</h2>
+  <p>The page has no accounts, cookies, or analytics. The runner's details live in the link
+    itself, so anyone with the link sees the same thing. The embedded tracker is the race's own
+    page and has its own policies.</p>
+
+  <h2>Source</h2>
+  <p>The code and camera list are on
+    <a href="https://github.com/ktrnka/marathon-tracker" target="_blank" rel="noopener">GitHub</a>.
+    If you spot a camera that's wrong or missing, I'd appreciate hearing about it.</p>
+</main>
+</body>
+</html>

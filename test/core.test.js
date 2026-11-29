@@ -138,3 +138,14 @@ test("waveForGoal follows the race's wave guidance", () => {
   assert.strictEqual(runnerFromParams({ goal: "3:30" }, race).wave, "7:05");
   assert.strictEqual(runnerFromParams({ goal: "3:30", wave: "7:10" }, race).wave, "7:10");
 });
+
+test("cameraTiming: before / now / after a camera's window", () => {
+  // Fremont window 10:21–10:38 for a 4:35 goal from 7:10.
+  const t1 = Core.cameraTiming(model, 18.86, sea("2026-11-29T10:00"));
+  assert.strictEqual(t1.when, "before");
+  assert.strictEqual(Core.fmtDuration(t1.inMs), "21 min");
+  assert.strictEqual(Core.cameraTiming(model, 18.86, sea("2026-11-29T10:30")).when, "now");
+  const t3 = Core.cameraTiming(model, 18.86, sea("2026-11-29T11:00"));
+  assert.strictEqual(t3.when, "after");
+  assert.ok(t3.agoMs > 25 * 60000 && t3.agoMs < 40 * 60000);
+});

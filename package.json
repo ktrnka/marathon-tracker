@@ -4,6 +4,7 @@
   "description": "Static page that follows a marathon runner past public course cameras",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "serve": "python3 -m http.server 8000 --bind 127.0.0.1"
+    "serve": "python3 -m http.server 8000 --bind 127.0.0.1",
+    "smoke": "python3 scripts/smoke.py"
   }
 }

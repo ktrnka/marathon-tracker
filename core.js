@@ -126,6 +126,17 @@
     return Date.parse(`${date}T${hms.join(":")}${offset}`);
   }
 
+  // Where the runner is relative to a camera at nowMs, from the model's window:
+  //   { when: "before", inMs }  → expected to arrive in inMs (until the window opens)
+  //   { when: "now" }           → inside the window
+  //   { when: "after", agoMs }  → probably passed agoMs ago (since the plan ETA)
+  function cameraTiming(model, mile, nowMs, offsetMin = 0) {
+    const [a, b] = model.windowMs(mile, offsetMin);
+    if (nowMs < a) return { when: "before", inMs: a - nowMs };
+    if (nowMs <= b) return { when: "now" };
+    return { when: "after", agoMs: nowMs - model.etaMs(mile, "plan", offsetMin) };
+  }
+
   // 0 → "now", 90 s → "2 min", 65 min → "1 h 05 min"
   function fmtDuration(ms) {
     const min = Math.round(Math.abs(ms) / 60000);
@@ -135,7 +146,7 @@
   }
 
   const api = { parseCSV, RATINGS, isImageUrl, cameraProblems, loadCameras,
-                fmt, fmtRange, rangeText, makeClock, isLive, slots, pickCamera,
+                fmt, fmtRange, rangeText, makeClock, isLive, slots, pickCamera, cameraTiming,
                 raceTime, fmtDuration };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Core = api;

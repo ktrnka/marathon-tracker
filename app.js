@@ -94,22 +94,13 @@
     $("tPause").textContent = clock.paused ? "Resume" : "Pause";
 
     const cam = cams[idx];
-    const eta = c => model ? model.etaMs(c.mile) : null;
-    const when = c => {
-      const e = eta(c);
-      if (e == null) return "";
-      const [a, b] = model.windowMs(c.mile);
-      if (now < a) return `in ${Core.fmtDuration(a - now)}`;
-      if (now <= b) return "now";
-      return `${Core.fmtDuration(now - e)} ago`;
-    };
-
+    const timing = c => model ? Core.cameraTiming(model, c.mile, now) : null;
     let status = "";
     if (model) {
-      const w = when(cam);
-      if (w === "now") status = `<b>${name()} expected here now</b>`;
-      else if (w.startsWith("in")) status = `${name()} expected here <b>${w}</b>`;
-      else status = `${name()} probably passed here ${w}`;
+      const t = timing(cam);
+      if (t.when === "now") status = `<b>${name()} expected here now</b>`;
+      else if (t.when === "before") status = `${name()} expected here <b>in ${Core.fmtDuration(t.inMs)}</b>`;
+      else status = `${name()} probably passed here ${Core.fmtDuration(t.agoMs)} ago`;
       if (now < model.startMs) status = `Race starts in ${Core.fmtDuration(model.startMs - now)} · ` + status;
     }
     $("status").innerHTML = status;
@@ -117,7 +108,8 @@
     const prev = cams[idx - 1], next = cams[idx + 1];
     $("prevName").textContent = prev ? `${prev.name} (mi ${prev.mile.toFixed(1)})` : "—";
     $("nextName").textContent = next
-      ? `${next.name} (mi ${next.mile.toFixed(1)})${model && when(next).startsWith("in") ? " · " + when(next) : ""}`
+      ? `${next.name} (mi ${next.mile.toFixed(1)})` +
+        (model && timing(next).when === "before" ? ` · in ${Core.fmtDuration(timing(next).inMs)}` : "")
       : "—";
   }
 

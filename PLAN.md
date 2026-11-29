@@ -155,6 +155,26 @@ Race: Sun 2026-11-29, Keith's wave 7:10 am America/Los_Angeles.
   copy/paste the URL to share. I don't like the weird make then copy/open UI". → index.html is
   the setup form; its button opens watch.html?...; share by copying the address bar.
 
+## Break work (Keith, ~6:30 pm: "Let's commit and push! Then some steps to work on:")
+
+- [x] "Get this to deploy via Github Pages and test that it's working" — 3936e78 built; all files
+      200 and match local; live headless load: Fremont stream reached LIVE via hls.js from Pages;
+      tracker iframe renders (shows its sponsor splash with Dismiss first). Pages caches
+      max-age=600, so a race-morning push can take ~10 min to reach viewers.
+- [x] "Make an about page for people curious about it" — about.html, drafted in Keith's voice from
+      tonight's facts; linked from both pages. Needs Keith's read. AI-authorship note left as a
+      placeholder comment for Keith to write (per keith-voice skill).
+- [x] "Spend some time improving the technical design in existing areas, and also consider
+      whether there's anything easy we can do to be nicer to traffic cam servers" — traffic:
+      hidden tab stops stream downloads + still refreshes; retry backoff 1/2/4/5 min; no back
+      buffer (a forward-buffer cap was tried and reverted: no saving on live streams, more stalls); inline favicon (no 404 request). Design: countdown logic moved to
+      core.js with a test; `npm run smoke` (offline headless page checks); paced
+      scripts/check_cameras.py; GitHub Actions runs tests + smoke on push. LIVE badge moved to
+      top-right (covered the camera's burned-in label).
+- [ ] Proposed, not built (agent): show stills instead of live video outside race hours (e.g.
+      before 6:30 am / 1 h after the slow-scenario finish), with a "play live" button, so a TV
+      left on overnight doesn't stream all night.
+
 ## Research (open)
 
 1. Official tracker (track.laurelt.com/?h=sea): is there a JSON API behind it? Per-runner lookup
