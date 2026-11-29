@@ -78,6 +78,19 @@ def main():
           text(dom, "testclock"))
     check("watch: auto-advance moves on", text(dom, "name") != "5th Ave N & Broad St", text(dom, "name"))
 
+    # Mangled params: no injected markup, readable notices, no broken clock.
+    dom, err = load(args.chrome, f"{base}/watch.html?{K}&now=garbage")
+    check("watch: bad now= ignored", "Invalid" not in (text(dom, "clock") or "") and "ignoring now" in (text(dom, "notice") or ""),
+          f"{text(dom, 'clock')} / {text(dom, 'notice')}")
+    dom, err = load(args.chrome, f"{base}/watch.html?{K}&test=07:05&speed=-50", budget_ms=3000)
+    check("watch: negative speed clamped", (text(dom, "testclock") or "").split(" ")[0] not in ("7:04", "7:03", "7:02"),
+          text(dom, "testclock"))
+    dom, err = load(args.chrome, f"{base}/watch.html?name=K&goal=4:35&sel=1%22%3E%3Cscript%3Ealert(1)%3C/script%3E")
+    check("watch: bad sel rejected, not injected", "<script>alert" not in dom and "tracker ID" in (text(dom, "notice") or "")
+          and hidden(dom, "trackerPanel"))
+    dom, err = load(args.chrome, f"{base}/watch.html?name=K&goal=4:35&wave=%3Cb%3Ex%3C/b%3E")
+    check("watch: bad wave rejected, not injected", "<b>x</b>" not in dom and "unknown wave" in (text(dom, "notice") or ""))
+
     dom, err = load(args.chrome, f"{base}/about.html")
     check("about page loads", "About this page" in dom and not err)
 

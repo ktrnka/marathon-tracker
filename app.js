@@ -39,22 +39,27 @@
   const name = () => esc((runner && runner.name) || "Runner");   // escaped: comes from the URL
 
   // ---- Clock ----
+  // Returns problems with the clock params; invalid values fall back to the real clock.
   function setupClock() {
-    if (!runner) return;
+    const problems = [];
+    if (!runner) return problems;
     if (params.has("now")) {
-      clock = Core.makeClock({ test: true, startMs: Core.raceTime(runner, params.get("now")), speed: 1 });
-      clock.pause();
+      const at = Core.raceTime(runner, params.get("now"));
+      if (Number.isNaN(at)) problems.push(`ignoring now="${params.get("now")}" (use a time like 10:27)`);
+      else { clock = Core.makeClock({ test: true, startMs: at, speed: 1 }); clock.pause(); }
     } else if (params.has("test")) {
       const t = params.get("test");
       const start = Core.raceTime(runner, /^\d{1,2}:\d{2}$/.test(t) ? t : "07:05");
-      clock = Core.makeClock({ test: true, startMs: start, speed: Number(params.get("speed")) || 60 });
+      const speed = Math.min(3600, Math.max(1, Number(params.get("speed")) || 60));
+      clock = Core.makeClock({ test: true, startMs: start, speed });
     }
-    if (!clock.test) return;
+    if (!clock.test) return problems;
     $("testbar").hidden = false;
     $("testinfo").textContent = params.has("now") ? "(frozen by ?now=)" : `${clock.speed}× speed`;
     $("tPause").onclick = () => { clock.paused ? clock.resume() : clock.pause(); tick(); };
     $("tBack").onclick = () => { clock.step(-5 * 60000); tick(); };
     $("tFwd").onclick = () => { clock.step(5 * 60000); tick(); };
+    return problems;
   }
 
   function clockText(now) {
@@ -193,8 +198,8 @@
       try { if (res.runner) { runner = res.runner; model = PaceModel.build(runner); } }
       catch (e) { runner = null; model = null; console.error("couldn't build pacing model:", e); }
     } else console.error(`couldn't load ${RACE_URL}: ${r.reason}`);
+    problems.push(...setupClock());
     setupHeader(problems);
-    setupClock();
     setupTracker();
 
     if (c.status === "rejected") {
