@@ -208,3 +208,24 @@ Race: Sun 2026-11-29, Keith's wave 7:10 am America/Los_Angeles.
   other public webcams there; or decide what TV mode shows in a gap (Strava map, countdown to the
   next camera, last camera). Open.
 - Post-race recap/replay for viewers who were asleep (Jeff in Japan). Agent's idea, low priority.
+
+## Race-day feedback (Keith, 2026-11-30)
+
+- Sister: "I keep on having to refresh cuz the camera keeps giving me stills instead of the live
+  feed ☹️ so I think it missed you". Device/browser unknown. Keith's read: "she just didn't wait
+  a whole minute or three and/or didn't know to. So I'd take that as feedback about informing the
+  user about the retry cadence".
+- Keith: no other feedback yet; "they saw my finish times from it so it must've worked at least
+  for that." "There were a lot of people so I think it was just really tough to spot me on the
+  feed." He stripped a layer around mile 4 and added a distinctive armband.
+- Keith's post-race thoughts:
+  - "I wonder if we could've done some very basic client-side CV if I were wearing anything
+    distinct, or maybe that'd actually kill the Where's Waldo type of vibe"
+  - "When I was on walk breaks I tried to text them my relative position compared to
+    easy-to-spot people like a Waldo, a Spock, and a ninja turtle"
+  - "It would've been cool to share/text photos with the stream somehow. No clue how to do that"
+  - "Strava really drained my battery! I ended the race with 9% I think"
+  - "It's a real bummer that the webcams later in the race were more sparse and/or badly
+    positioned"
+  - "probably the URL sharing over text message was suboptimal... if they copied to desktop it's
+    tougher to type. I think they figured it out tho"
